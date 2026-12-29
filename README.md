@@ -6,6 +6,9 @@ AI makes activity cheap: merged PRs go up almost by themselves. So this looks at
 **quality** (what happens to the code after the PR opens) and **experience** (SPACE, through pulse surveys), and only
 takes a result seriously when all three move the same way. Everything is at team level, never per person.
 
+These metrics are for the team and are never used in individual reviews. Those rely on separate evidence, shared with
+the person.
+
 I built a first version of this idea for a team I led, on Azure DevOps, Jira and Microsoft Teams. This is a
 rebuild from scratch for GitHub. It contains no code or data from that company, and the demo data is fictional.
 
