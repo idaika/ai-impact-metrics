@@ -19,8 +19,15 @@ Everything here is read-only for GitHub. Data goes to the `live` profile, never 
    python scripts/collect_github.py --repo OWNER/REPO --since SINCE --out work/github.jsonl
    python scripts/ingest.py --profile live work/github.jsonl
    ```
-   Ask which applies if you don't know: the team deploys on every merge (`--deployments merges`, the default) or
-   through releases (`--deployments releases`). The wrong one makes the deployment metrics meaningless.
+   How the team deploys comes from `deployments` in the config. The wrong value makes the deployment metrics
+   meaningless, so if `config.local.json` doesn't set it, ask which applies and save it there:
+   - `workflow`: a GitHub Actions workflow deploys. Set `deploy_workflow` to its file name. Prefer this one when it
+     exists: failed and skipped runs don't count, so a change that is merged but not live is seen.
+   - `releases`: publishing a release deploys.
+   - `merges`: every merge goes live at once. This is the default.
+
+   If the value changes, deployments already stored the old way would count twice. Tell the user, and ask before
+   removing anything from the `live` database.
 
 4. **Code survival**, only with a local clone whose main branch is up to date:
    ```

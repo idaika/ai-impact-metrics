@@ -1,10 +1,11 @@
 """Read pull requests, deployments and incidents from GitHub with the gh CLI, as JSONL. Read-only.
 
 Usage: collect_github.py --repo owner/name --since 2026-10-26 --out work/github.jsonl
-                         [--deployments merges|releases]
+                         [--deployments merges|releases|workflow] [--workflow deploy.yml]
 
 With "merges", every merge to the default branch counts as a deployment, which only makes sense
-under continuous deployment. Incidents are issues with the "incident" label.
+under continuous deployment. With "workflow", only the successful runs of that GitHub Actions
+workflow count. The defaults come from config.json. Incidents are issues with the "incident" label.
 """
 import argparse
 import json
@@ -14,7 +15,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from events import when
+from events import config, when
 
 QUERY = """
 query($owner: String!, $name: String!, $cursor: String) {
@@ -26,6 +27,7 @@ query($owner: String!, $name: String!, $cursor: String) {
       nodes {
         number title headRefName baseRefName createdAt mergedAt updatedAt
         additions deletions changedFiles
+        mergeCommit { oid }
         author { login __typename }
         labels(first: 20) { nodes { name } }
         commits(first: 100) { nodes { commit { committedDate } } }
@@ -83,10 +85,13 @@ def merged_prs(repo, since):
         cursor = data["pullRequests"]["pageInfo"]["endCursor"]
 
 
-def collect(repo, since_text, deployments):
+def collect(repo, since_text, deployments, workflow=None):
     since = when(since_text)
+    hotfix_commits = set()
     for node in merged_prs(repo, since):
         event = pull_request(node)
+        if event["is_hotfix"] and node["mergeCommit"]:
+            hotfix_commits.add(node["mergeCommit"]["oid"])
         if (node["author"] or {}).get("__typename") != "Bot":
             yield event
         if deployments == "merges":
@@ -98,6 +103,13 @@ def collect(repo, since_text, deployments):
                 if rel["published_at"] and when(rel["published_at"]) >= since:
                     yield {"type": "deployment", "id": rel["tag_name"], "deployed_at": rel["published_at"],
                            "is_hotfix": "hotfix" in (rel["name"] or "").lower()}
+    if deployments == "workflow":
+        runs = f"repos/{repo}/actions/workflows/{workflow}/runs?status=success&created=>={since.date()}&per_page=100"
+        for page in gh("api", "--paginate", "--slurp", runs):
+            for run in page["workflow_runs"]:
+                if run["conclusion"] == "success" and run["event"] != "pull_request":
+                    yield {"type": "deployment", "id": f"run-{run['id']}", "deployed_at": run["updated_at"],
+                           "is_hotfix": run["head_sha"] in hotfix_commits}
     issues = f"repos/{repo}/issues?labels=incident&state=all&since={since.date()}T00:00:00Z"
     for page in gh("api", "--paginate", "--slurp", issues):
         for issue in page:
@@ -107,13 +119,16 @@ def collect(repo, since_text, deployments):
 
 
 def main():
+    cfg = config()
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo", required=True)
     ap.add_argument("--since", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--deployments", choices=["merges", "releases"], default="merges")
+    ap.add_argument("--deployments", choices=["merges", "releases", "workflow"],
+                    default=cfg["deployments"])
+    ap.add_argument("--workflow", default=cfg["deploy_workflow"], help="file name of the deployment workflow")
     args = ap.parse_args()
-    events = list(collect(args.repo, args.since, args.deployments))
+    events = list(collect(args.repo, args.since, args.deployments, args.workflow))
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in events),
                               encoding="utf-8")
