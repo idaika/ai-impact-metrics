@@ -4,10 +4,8 @@ Claude Code skills and agents that measure what AI really does for a software te
 
 AI makes activity cheap: merged PRs go up almost by themselves. So this looks at three layers, **flow** (DORA),
 **quality** (what happens to the code after the PR opens) and **experience** (SPACE, through pulse surveys), and only
-takes a result seriously when all three move the same way. Everything is at team level, never per person.
-
-These metrics are for the team and are never used in individual reviews. Those rely on separate evidence, shared with
-the person.
+takes a result seriously when all three move the same way. Everything is at team level, never per person
+([why](#why-not-for-individual-reviews)).
 
 I built a first version of this idea for a team I led, on Azure DevOps, Jira and Microsoft Teams. This is a
 rebuild from scratch for GitHub. It contains no code or data from that company, and the demo data is fictional.
@@ -91,6 +89,17 @@ flowchart LR
 - **A PR doesn't write its own judge.** The judge's instructions come from the main branch, it can only read files, and
   it never sees the permission to comment.
 - **PR count doesn't vote.** It is shown, but it can't make a week look better.
+
+## Why not for individual reviews
+
+These metrics describe how work flows through a team. They say little about one person:
+
+- **Delivery is shared.** Lead time depends on reviews, deployments and priorities, not only on who wrote the code.
+- **The work isn't comparable.** A hard bug can take a week and one line. Helping others doesn't show up at all.
+- **Metrics get gamed.** If a number affects someone's review, people optimise the number instead of the work
+  (Goodhart's law), and the team loses an honest signal.
+
+To review someone's work, look at concrete examples with them. Local rules on employee data may also apply.
 
 ## Limits
 
