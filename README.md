@@ -98,6 +98,8 @@ flowchart LR
   AI from everything else that changed.
 - It doesn't measure the saving itself, or its cost. For that you need to trace the agents: sessions, retries and
   tokens, which Claude Code can export [through OpenTelemetry](https://code.claude.com/docs/en/monitoring-usage).
+- By default every merge counts as a deployment. If yours go through GitHub Actions, set `deployments` to `workflow` and
+  `deploy_workflow` to its file in `config.local.json`, or lead time will look better than it is.
 - Redaction finds emails, links, phone numbers, mentions and the names listed in `redact_names`. It will miss others.
 - Times are calendar hours, so weekends count. A rebase after opening a PR inflates `iterations`.
 - Someone with write access can still edit the workflow file in their PR. It is a pre-filter, not a security control.

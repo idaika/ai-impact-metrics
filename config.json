@@ -1,6 +1,8 @@
 {
   "team_size": 5,
   "sources": ["pull_request", "deployment", "incident", "pulse"],
+  "deployments": "merges",
+  "deploy_workflow": "deploy.yml",
   "pr_line_limit": 200,
   "idle_pr_hours": 48,
   "hotfix_window_hours": 48,
